@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>RevitDllReloadListener</Name>
+    <Assembly>RevitDllReloadListener.dll</Assembly>
+    <AddInId>B4F2C8D1-3E5A-4F7B-9C2D-0A1E6F8B3C4D</AddInId>
+    <FullClassName>RevitDllReloadListener.DllReloadApp</FullClassName>
+    <VendorId>Local</VendorId>
+    <VendorDescription>Auto DLL Reload Listener</VendorDescription>
+  </AddIn>
+</RevitAddIns>
