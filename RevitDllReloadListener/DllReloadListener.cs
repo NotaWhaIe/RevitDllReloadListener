@@ -22,8 +22,11 @@ namespace RevitDllReloadListener
         private UIApplication _uiApp;
         private volatile bool _isListening;
         private volatile bool _reloadRequested;
+        private volatile bool _undoPending;
         private DateTime _lastChangeTime = DateTime.MinValue;
-        private const double DebounceMs = 1500;
+        private DateTime _undoPostedTime = DateTime.MinValue;
+        private const double DebounceMs = 5000;
+        private const double UndoWaitMs = 500;
 
         // Кнопка "Вкл" — её иконка меняется для индикации статуса
         private PushButton _startBtn;
@@ -163,6 +166,7 @@ namespace RevitDllReloadListener
             _uiApp = null;
             _isListening = false;
             _reloadRequested = false;
+            _undoPending = false;
 
             if (_startBtn != null)
             {
@@ -185,17 +189,31 @@ namespace RevitDllReloadListener
 
         private void OnIdling(object sender, IdlingEventArgs e)
         {
-            if (!_reloadRequested) return;
+            if (!_reloadRequested && !_undoPending) return;
 
             // Пока ждём — просим Revit вызывать Idling без задержки
             e.SetRaiseWithoutDelay();
 
+            // Шаг 2: undo уже выполнен — запускаем плагин
+            if (_undoPending)
+            {
+                if ((DateTime.Now - _undoPostedTime).TotalMilliseconds < UndoWaitMs) return;
+                _undoPending = false;
+                if (sender is UIApplication uiApp2)
+                    TriggerRepeatLastCommand(uiApp2);
+                return;
+            }
+
+            // Шаг 1: debounce после изменения DLL
             if ((DateTime.Now - _lastChangeTime).TotalMilliseconds < DebounceMs) return;
 
             _reloadRequested = false;
+            _undoPending = true;
+            _undoPostedTime = DateTime.Now;
 
-            if (sender is UIApplication uiApp)
-                TriggerRepeatLastCommand(uiApp);
+            // Откат последнего действия перед перезапуском плагина
+            if (sender is UIApplication uiAppUndo)
+                uiAppUndo.PostCommand(RevitCommandId.LookupPostableCommandId(PostableCommand.Undo));
         }
 
         private static void TriggerRepeatLastCommand(UIApplication uiApp)
